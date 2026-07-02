@@ -8,6 +8,9 @@ const pool = new Pool(
     ? {
         connectionString: process.env.DATABASE_URL,
         ssl: { rejectUnauthorized: false },
+        max: 5,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 10000,
       }
     : {
         host: process.env.DB_HOST || 'localhost',
@@ -15,8 +18,15 @@ const pool = new Pool(
         user: process.env.DB_USER || 'postgres',
         password: process.env.DB_PASSWORD || '',
         database: process.env.DB_NAME || 'fingerprint_attendance',
+        max: 5,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 10000,
       }
 );
+
+pool.on('error', (err) => {
+  console.error('PostgreSQL pool error:', err.message);
+});
 
 async function initializeDatabase() {
   const client = await pool.connect();

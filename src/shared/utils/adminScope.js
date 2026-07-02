@@ -3,7 +3,14 @@ function getSuperAdminUsername() {
 }
 
 function isSuperAdmin(user) {
-  return user?.role === 'admin' && user?.isSuperAdmin === true;
+  if (user?.role !== 'admin') return false;
+
+  const configuredUsername = getSuperAdminUsername().toLowerCase();
+  const tokenUsername = String(user.username || '').trim().toLowerCase();
+
+  // Self-hosted deployments have exactly one unrestricted main super admin:
+  // the account configured through ADMIN_USERNAME / ADMIN_PASSWORD.
+  return user.isSuperAdmin === true || tokenUsername === configuredUsername;
 }
 
 function getCompanyIds(user) {

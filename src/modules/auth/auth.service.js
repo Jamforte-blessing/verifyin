@@ -4,6 +4,7 @@ const { queryOne, execute } = require('../../shared/database');
 const { sendPasswordResetLinkEmail } = require('../../shared/utils/email');
 const { verifyPassword, hashPassword } = require('../../shared/utils/password');
 const { processImage } = require('../../shared/utils/faceWorker');
+const { getSuperAdminUsername } = require('../../shared/utils/adminScope');
 
 const signToken = (payload, expiresIn) =>
   jwt.sign(payload, process.env.JWT_SECRET || 'changeme', { expiresIn });
@@ -23,7 +24,21 @@ async function login({ username, email, password }) {
 
   const admin = await queryOne('SELECT * FROM admins WHERE username = $1', [loginKey]);
   if (admin && await verifyPassword(password, admin.password_hash)) {
-    const isSuperAdmin = admin.is_super_admin === true;
+    const seededUsername = getSuperAdminUsername();
+    const isSeededAdmin = admin.username.toLowerCase() === seededUsername.toLowerCase();
+    // In the self-hosted edition, the seeded database flag and configured
+    // username both identify the same unrestricted main super admin.
+    const isSuperAdmin = isSeededAdmin || admin.is_super_admin === true;
+
+    // Self-hosted invariant: the environment-seeded account is always the
+    // unrestricted main super admin, including databases created by older builds.
+    if (isSeededAdmin && admin.is_super_admin !== true) {
+      await execute(
+        'UPDATE admins SET is_super_admin = TRUE WHERE id = $1',
+        [admin.id]
+      );
+    }
+
     const companyIds = isSuperAdmin ? null : await getAdminCompanyIds(admin.id);
     return {
       token: signToken({ role: 'admin', username: admin.username, isSuperAdmin, companyIds }, '8h'),

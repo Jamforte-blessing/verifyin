@@ -1,6 +1,6 @@
 const { query, queryOne, execute } = require('../../shared/database');
 const { logAttendance } = require('../../shared/utils/attendance');
-const { addCompanyScope, requireCompanyAccess } = require('../../shared/utils/adminScope');
+const { addCompanyScope, requireCompanyAccess, isSuperAdmin } = require('../../shared/utils/adminScope');
 const faceService = require('./face.service');
 
 async function getLogs({ employee_id, date, from, to, department_id, unit_id, type, company_id, limit }, user) {
@@ -144,7 +144,7 @@ async function clockViaFace(imageBuffer, user) {
   if (user.company_id) {
     // Case: Logged in as Employee
     companyIds = [user.company_id];
-  } else if (user.isSuperAdmin) {
+  } else if (isSuperAdmin(user)) {
     // Case: Super Admin
     console.log("Super Admin detected. Fetching all companies...");
     const allComps = await query('SELECT id FROM companies');
