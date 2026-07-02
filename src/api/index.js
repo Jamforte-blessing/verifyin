@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const backendUrl = import.meta.env.VITE_API_URL || 'https://jamfortetech.com/verifyin-api';
+const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const apiBase = `${backendUrl.replace(/\/+$/, '')}/api`;
 const api = axios.create({ baseURL: apiBase });
 

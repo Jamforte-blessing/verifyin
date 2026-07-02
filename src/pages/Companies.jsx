@@ -501,7 +501,23 @@ export default function Companies() {
   useEffect(() => { load(); }, []);
 
   const handleAdd = async data => {
-    await companies.create(data);
+    const { latitude, longitude, ...companyData } = data;
+    const created = await companies.create(companyData);
+
+    if (latitude != null && longitude != null) {
+      try {
+        await companies.setLocation(created.id, {
+          latitude,
+          longitude,
+          radius_meters: companyData.radius_meters,
+        });
+      } catch (err) {
+        toast.error('Company created, but its workplace location could not be saved. Use Update Location to try again.');
+        load();
+        return;
+      }
+    }
+
     toast.success('Company added');
     load();
   };
